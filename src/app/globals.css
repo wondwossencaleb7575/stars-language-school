@@ -1,0 +1,89 @@
+@import 'tailwindcss';
+
+/*
+ * Stars Language School — design tokens (docs/DESIGN_SYSTEM.md)
+ *
+ * The values below are NEUTRAL PLACEHOLDERS, not Stars Language School's brand.
+ * When the school supplies its identity, change only this block (or set the
+ * platform_settings key "branding.colors", which Phase 2 maps onto these same
+ * variables). Components never use raw colours: only these semantic tokens.
+ */
+:root {
+  /* brand (placeholders) */
+  --brand-primary: oklch(0.42 0.07 255);
+  --brand-primary-hover: oklch(0.36 0.07 255);
+  --brand-on-primary: oklch(0.99 0 0);
+  --brand-accent: oklch(0.72 0.12 75);
+  --brand-on-accent: oklch(0.2 0.02 75);
+
+  /* neutrals */
+  --surface: oklch(0.99 0.003 255);
+  --surface-raised: oklch(1 0 0);
+  --surface-sunken: oklch(0.965 0.005 255);
+  --ink: oklch(0.22 0.02 255);
+  --ink-muted: oklch(0.45 0.02 255);
+  --line: oklch(0.89 0.008 255);
+
+  /* feedback (fixed meaning, independent of brand) */
+  --success: oklch(0.52 0.12 150);
+  --warning: oklch(0.62 0.13 70);
+  --danger: oklch(0.53 0.18 27);
+  --info: oklch(0.52 0.1 240);
+
+  --focus-ring: var(--brand-primary);
+
+  /* typography: system stacks until brand fonts are supplied (no external font requests) */
+  --font-body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', 'Noto Sans Ethiopic', 'Nyala', sans-serif;
+  --font-heading: var(--font-body);
+  --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@theme inline {
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-primary-hover);
+  --color-on-brand: var(--brand-on-primary);
+  --color-accent: var(--brand-accent);
+  --color-on-accent: var(--brand-on-accent);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-heading);
+  --font-mono: var(--font-code);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

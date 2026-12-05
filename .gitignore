@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+
+# Next.js / build output
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# environment: real values never enter git (only .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# Supabase local development
+supabase/.branches/
+supabase/.temp/
+
+# OS / editor
+.DS_Store
+*.log
+.vercel

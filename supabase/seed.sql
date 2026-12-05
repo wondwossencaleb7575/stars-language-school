@@ -1,0 +1,5 @@
+-- Local development seed. Intentionally empty.
+--
+-- Stars Language School's plans, prices, courses, categories and instructors are
+-- entered by the school through the admin dashboard (Phase 3). No business data is
+-- invented here. Synthetic test fixtures live only in supabase/tests/.
