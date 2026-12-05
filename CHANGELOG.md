@@ -2,7 +2,7 @@
 
 All notable changes to Stars Language School's Digital Learning Platform (developed by Eagle Labs).
 
-## [0.1.0] Phase 1: Foundation & Architecture (2026-12-05, local branch `phase-1-foundation`, not pushed)
+## [0.1.0] Phase 1: Foundation & Architecture (2026-12-05, branch `phase-1-foundation`, pushed with permission)
 
 ### Added
 - Architecture documentation in `docs/`: project audit, system architecture, database design, security

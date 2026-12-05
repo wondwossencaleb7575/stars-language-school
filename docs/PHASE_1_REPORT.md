@@ -1,8 +1,8 @@
 # Phase 1 Final Report: Foundation & Architecture
 
 **Client:** Stars Language School · **Developer:** Eagle Labs · **Date:** 5 December 2026
-**Deliverable location:** repository `stars-language-school`, local branch `phase-1-foundation`. **Not pushed**
-(awaiting permission).
+**Deliverable location:** repository `wondwossencaleb7575/stars-language-school`, branch `phase-1-foundation`
+(pushed on 5 December 2026 with the client-side owner's explicit permission; no pull request, no deployment).
 
 Legend: **[Implemented]** exists in the repository and was tested · **[Planned]** is designed in the docs and built
 in a later phase.
@@ -26,7 +26,8 @@ integration**: its "Buy Access" button grants paid access for free. It also has 
 history. Its value is the workflow it describes, not its code. The truly reusable asset is Eagle Labs' own
 `eagle-labs-academy`, whose proven Chapa verification and idempotent fulfilment design is adopted.
 
-Nothing was deployed, pushed, or connected to any Supabase, Chapa, Telebirr or Cloudflare account. No existing
+Nothing was deployed or connected to any Supabase, Chapa, Telebirr or Cloudflare account. The branch was pushed
+only after explicit permission. No existing
 repository was modified. Phase 2 has not been started.
 
 ## 2. Project audit findings ([PROJECT_AUDIT.md](PROJECT_AUDIT.md))
@@ -161,7 +162,7 @@ flows.
 
 | # | Issue | Plan |
 |---|---|---|
-| T1 | **The work exists only on a local branch in an ephemeral cloud workspace.** It is lost if not pushed or downloaded before the session ends. | Push permission requested (§15). The files are also delivered as a download. |
+| T1 | ~~Work existed only on a local branch~~: **resolved**, pushed to `phase-1-foundation` with permission | Because the repository was empty, GitHub made `phase-1-foundation` its default branch. Create `main` from it (or rename) when convenient. |
 | T2 | Migrations verified on plain PostgreSQL with a Supabase stand-in, not on Supabase itself | Apply to a staging Supabase project at the start of Phase 2 and re-run checks |
 | T3 | CSP still allows `'unsafe-inline'` scripts | Nonce-based CSP via `proxy.ts` in Phase 6 |
 | T4 | `proxy.ts` (session refresh, route guards) not yet created | Phase 2 with authentication |
@@ -175,8 +176,8 @@ flows.
 
 **Process**
 
-1. **Push permission.** May Eagle Labs push branch `phase-1-foundation` to `wondwossencaleb7575/stars-language-school`?
-   (A pull request is opened only if you ask.)
+1. ~~**Push permission.**~~ Granted, and `phase-1-foundation` was pushed. Still open: the repository is **public**. Should it be
+   private (client code and security design)? Should the default branch be `main`?
 2. **Credential rotation (urgent).** Revoke the Telegram bot token (S1) and reset the HUMS database password (S2).
 3. **Reuse of Eagle Labs Academy logic** in client work (internal IP decision for Eagle Labs).
 
@@ -234,7 +235,7 @@ flows.
 | Remaining five phases planned | ✅ |
 | Technical risks identified | ✅ |
 | Existing functionality preserved | ✅ (no existing repository modified) |
-| No unauthorized deployment or GitHub push | ✅ |
+| No unauthorized deployment or GitHub push | ✅ (push made only after explicit permission; no deployment) |
 
 ## 17. Readiness assessment for Phase 2
 
@@ -242,7 +243,7 @@ flows.
 
 Phase 2 can start as soon as these are in hand:
 
-1. Approval of this architecture and push permission (§15.1).
+1. Approval of this architecture (push permission: granted).
 2. A **staging Supabase project** (owned by or for Stars Language School) to apply the migrations.
 3. At minimum, provisional decisions on §15.6, 7, 10 and 12, plus **the content of the public pages**: Stars
    Language School's own description, and its plans and courses (placeholders are only neutral until then).
