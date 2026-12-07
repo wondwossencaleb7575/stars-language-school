@@ -1,0 +1,67 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Stars Language School: settings this repository manages on HOSTED Supabase projects
+  // (staging, production). Pushed with `npm run hosted -- apply <environment>`, which runs
+  // `supabase config push` and shows the exact diff and asks before anything changes.
+  //
+  // Deliberately minimal: the CLI leaves every property this file does not declare unchanged,
+  // so SMTP (it holds a password), CAPTCHA and rate limits stay in the dashboard
+  // (docs/GO_LIVE_RUNBOOK.md). Local development does NOT use this file: it uses the Docker
+  // stack in supabase/local/, which mirrors these values (docker-compose.yml).
+  //
+  // env() values come from supabase/environments/<environment>.conf through scripts/hosted.sh.
+  // Never put secrets in this file.
+  "project_id": "stars-language-school",
+
+  "api": {
+    // Only these schemas are reachable over the Data API. `private` must never be listed.
+    "schemas": ["public", "graphql_public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+
+  "auth": {
+    // Public address of the website: used in email links ({{ .SiteURL }}).
+    "site_url": "env(SUPABASE_AUTH_SITE_URL)",
+    // Email links may only return to this website.
+    "additional_redirect_urls": ["env(SUPABASE_AUTH_SITE_URL)/**"],
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "enable_manual_linking": false,
+    // Same rule as passwordSchema in src/lib/validation/common.ts.
+    "minimum_password_length": 10,
+    "password_requirements": "",
+
+    "email": {
+      "enabled": true,
+      // Unconfirmed accounts get no session.
+      "enable_confirmations": true,
+      // A change of address is confirmed on both the old and the new address.
+      "double_confirm_changes": true,
+      // The app checks the current password itself before a change (src/server/actions/account.ts).
+      "secure_password_change": false,
+      // Gap between two emails to the same address (resend, reset).
+      "max_frequency": "60s",
+      // Email links expire after one hour.
+      "otp_expiry": 3600,
+      // The templates link to /auth/confirm?token_hash=...: they work in any browser or device.
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your email address",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your password",
+          "content_path": "./supabase/templates/recovery.html"
+        },
+        "email_change": {
+          "subject": "Confirm your new email address",
+          "content_path": "./supabase/templates/email-change.html"
+        }
+      }
+    }
+  }
+}

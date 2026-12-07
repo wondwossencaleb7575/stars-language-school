@@ -2,7 +2,24 @@
 
 All notable changes to Stars Language School's Digital Learning Platform (developed by Eagle Labs).
 
-## [0.2.0] Phase 2: Public Website & Student Experience (2026-12-07, branch `phase-2-public-website`, local only, not pushed)
+## [0.2.1] Hosted Supabase readiness (2026-12-07, branch `phase-2-public-website`)
+
+### Added
+- `supabase/config.jsonc`: the auth and API settings this repository manages on hosted projects (email confirmation,
+  password length 10, redirect URLs, email templates, sessions, exposed schemas), validated with the Supabase CLI.
+- `supabase/environments/{staging,production}.conf`: project ref and website address per environment (no secrets).
+- `scripts/hosted.sh` (`npm run hosted -- …`): `doctor`, `plan` (read-only), `apply` (interactive, double
+  confirmation), `verify`, `drift`, `env`, and `rehearse` (the apply path on a fresh local stack). Uses the Supabase
+  CLI on demand, pinned to 3.5.0.
+- `scripts/verify-supabase.mjs`: 42 read-only security checks run as an anonymous visitor; write probes cannot store
+  data. Each failure mode was proven by deliberately breaking a local database.
+- `docs/GO_LIVE_RUNBOOK.md`; project rules for AI coding assistants in `AGENTS.md` (now committed).
+
+### Changed
+- `scripts/local-stack.sh up` accepts `SKIP_MIGRATIONS=1` (used by the rehearsal).
+- Docs: AUTHENTICATION, PROJECT_STRUCTURE, ROADMAP, README point to the new tooling.
+
+## [0.2.0] Phase 2: Public Website & Student Experience (2026-12-07, branch `phase-2-public-website`, pushed with permission)
 
 ### Added
 - Public website: home, about, courses (search, category filter, pagination, empty states), course detail
@@ -31,7 +48,8 @@ All notable changes to Stars Language School's Digital Learning Platform (develo
 - `next.config.ts`: image sources limited to the project's public Storage bucket; Server Action body limit 3 MB (for
   2 MB profile pictures).
 - The temporary foundation page `src/app/page.tsx` is replaced by the public home page.
-- Nothing has been applied to any hosted Supabase project, deployed or pushed.
+- Nothing has been applied to any hosted Supabase project or deployed. The branch was pushed with the owner's
+  permission on 2026-12-07.
 
 ## [0.1.0] Phase 1: Foundation & Architecture (2026-12-05, branch `phase-1-foundation`, pushed with permission)
 

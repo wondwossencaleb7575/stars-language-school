@@ -4,7 +4,8 @@
 
 This document describes the authentication that is **implemented** in Phase 2, and the settings a hosted Supabase
 project needs before it is used with this code. Nothing here has been applied to a hosted project yet: Phase 2 ran
-only against the local stack (`npm run stack:up`).
+only against the local stack (`npm run stack:up`). The settings in §2 are applied by `npm run hosted -- apply <env>`
+([GO_LIVE_RUNBOOK.md](GO_LIVE_RUNBOOK.md)), except the dashboard-only ones marked below.
 
 ## 1. What is implemented
 
@@ -26,22 +27,24 @@ Supabase (§2).
 
 ## 2. Hosted Supabase project settings (to do when the project is created)
 
-These are set in the Supabase dashboard (or `supabase/config.toml` with the CLI). The local stack already uses the
-equivalent values (`supabase/local/docker-compose.yml`).
+Rows marked **(config)** are declared in `supabase/config.jsonc` and pushed by `npm run hosted -- apply <env>`
+(Supabase CLI `config push`, which shows the diff and asks first). The others are set once in the dashboard
+([GO_LIVE_RUNBOOK.md §4](GO_LIVE_RUNBOOK.md)). The local stack uses the equivalent values
+(`supabase/local/docker-compose.yml`).
 
 | Setting | Value | Why |
 |---|---|---|
-| Authentication → Providers → Email → **Confirm email** | On | Unverified accounts get no session |
-| Email → **Secure email change** | On | Both addresses must confirm |
-| **Minimum password length** | 10 | Same as `passwordSchema` |
+| Authentication → Providers → Email → **Confirm email** (config) | On | Unverified accounts get no session |
+| Email → **Secure email change** (config) | On | Both addresses must confirm |
+| **Minimum password length** (config) | 10 | Same as `passwordSchema` |
 | Leaked password protection | On, if the plan includes it | Rejects known-breached passwords |
-| **Site URL** | The production URL, e.g. `https://<school domain>` | `{{ .SiteURL }}` in the email links |
-| **Redirect URLs** | `https://<school domain>/**`, plus the staging URL and `http://localhost:3000/**` for development | Supabase refuses links to other addresses |
-| **Email templates** | Copy `supabase/templates/confirmation.html`, `recovery.html` and `email-change.html` | They link to `/auth/confirm?token_hash=…&type=…`; the default templates use a link that only works in the same browser |
-| Subjects | "Confirm your email address", "Reset your password", "Confirm your new email address" | |
-| **Custom SMTP** | The school's sending domain (e.g. Resend, Postmark, Amazon SES) | Supabase's built-in sender is for testing only and sends very few emails per hour |
-| Email rate limit / resend gap | Keep the defaults (one email per address per 60 s) | The local stack uses 5 s only so tests run quickly |
-| JWT expiry | 3600 s (default) | Short-lived access tokens; refresh tokens rotate |
+| **Site URL** (config) | `SITE_URL` from `supabase/environments/<env>.conf` | `{{ .SiteURL }}` in the email links |
+| **Redirect URLs** (config) | `<SITE_URL>/**`, from `supabase/environments/<env>.conf` (each environment allows only its own website) | Supabase refuses links to other addresses |
+| **Email templates** (config) | Pushed from `supabase/templates/confirmation.html`, `recovery.html` and `email-change.html` | They link to `/auth/confirm?token_hash=…&type=…`; the default templates use a link that only works in the same browser |
+| Subjects (config) | "Confirm your email address", "Reset your password", "Confirm your new email address" | |
+| **Custom SMTP** | The school's sending domain (e.g. Resend, Postmark, Amazon SES) | Supabase's built-in sender only reaches the project's team members and sends very few emails per hour |
+| Email rate limit / resend gap (config: 60 s gap) | One email per address per 60 s; emails per hour in the dashboard | The local stack uses 5 s only so tests run quickly |
+| JWT expiry (config) | 3600 s (default) | Short-lived access tokens; refresh tokens rotate |
 | Auth rate limits | Defaults, review before launch | See §3 |
 | CAPTCHA (Turnstile or hCaptcha) | Decide before launch | Supabase Auth supports both on sign-up, sign-in and recovery |
 

@@ -41,6 +41,7 @@ The stack generates its own secrets in `supabase/local/.env` (git-ignored) and n
 | `npm run stack:up` / `stack:down` | Start / stop the local stack (`down` deletes its local data) |
 | `npm run stack:demo` | Load demo data into the local stack |
 | `npm run stack:types` | Regenerate `src/types/database.ts` from the local database after a migration |
+| `npm run hosted -- <command> <env>` | Hosted Supabase setup and checks: `doctor`, `plan`, `apply`, `verify`, `drift`, `env`, `rehearse` ([docs/GO_LIVE_RUNBOOK.md](docs/GO_LIVE_RUNBOOK.md)) |
 
 ## Documentation
 
@@ -48,6 +49,7 @@ The stack generates its own secrets in `supabase/local/.env` (git-ignored) and n
 |---|---|
 | [docs/PHASE_2_REPORT.md](docs/PHASE_2_REPORT.md) | Phase 2 final report, test results, checklist, Phase 3 readiness |
 | [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) | Auth flows as built, and the hosted Supabase settings they need |
+| [docs/GO_LIVE_RUNBOOK.md](docs/GO_LIVE_RUNBOOK.md) | Step by step: create the hosted Supabase project, apply, verify, connect the website |
 | [docs/PHASE_1_REPORT.md](docs/PHASE_1_REPORT.md) | Phase 1 final report, decisions needed, readiness |
 | [docs/PROJECT_AUDIT.md](docs/PROJECT_AUDIT.md) | Audit of the original subscription bot and reusable assets |
 | [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) | System architecture and diagrams |

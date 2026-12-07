@@ -14,13 +14,18 @@ stars-language-school/
 ├── playwright.config.ts          Browser tests (local stack + dev server only)
 ├── vitest.config.mts             Unit tests
 │
-├── docs/                         Architecture, decisions, phase reports, AUTHENTICATION.md
+├── AGENTS.md                     Rules for AI coding assistants (Next.js block + project rules)
+├── docs/                         Architecture, decisions, phase reports, AUTHENTICATION.md, GO_LIVE_RUNBOOK.md
 │
 ├── scripts/
 │   ├── local-stack.sh            Local Supabase stack: up, demo, types, env, psql, down
+│   ├── hosted.sh                 Hosted Supabase: doctor, plan, apply, verify, drift, env, rehearse
+│   ├── verify-supabase.mjs       Read-only security checks against any Supabase project (as a visitor)
 │   └── test-db.sh                Throw-away PostgreSQL: apply migrations, run RLS tests
 │
 ├── supabase/
+│   ├── config.jsonc              Auth/API settings pushed to HOSTED projects (Supabase CLI; minimal, no secrets)
+│   ├── environments/             staging.conf, production.conf: project ref + website address (no secrets)
 │   ├── migrations/               Forward-only SQL migrations (schema, functions, RLS, Phase 2 additions)
 │   ├── templates/                Auth email templates (confirmation, recovery, email change)
 │   ├── local/                    docker-compose.yml, gateway config, demo-data.sql (LOCAL ONLY)

@@ -19,7 +19,8 @@
     "stack:up": "bash scripts/local-stack.sh up",
     "stack:demo": "bash scripts/local-stack.sh demo",
     "stack:types": "bash scripts/local-stack.sh types",
-    "stack:down": "bash scripts/local-stack.sh down"
+    "stack:down": "bash scripts/local-stack.sh down",
+    "hosted": "bash scripts/hosted.sh"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

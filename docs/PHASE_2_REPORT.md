@@ -1,7 +1,7 @@
 # Phase 2 Report: Public Website & Student Experience
 
 **Stars Language School: Digital Learning Platform** · developed by **Eagle Labs** · Phase 2 of 6
-**Date:** 7 December 2026 · **Branch:** `phase-2-public-website` (local commit only; **not pushed, not deployed**)
+**Date:** 7 December 2026 · **Branch:** `phase-2-public-website` (pushed to GitHub with the owner's permission on 7 December 2026; **not deployed**)
 
 Labels used throughout:
 
@@ -285,8 +285,8 @@ packages).
 
 **Needs a hosted project (with permission)**
 
-5. **No staging Supabase project yet.** Migrations, Auth settings, email templates, SMTP and redirect URLs are
-   listed in [AUTHENTICATION.md §2](AUTHENTICATION.md), ready to apply when authorised.
+5. **No staging Supabase project yet** (the owner chose to wait). Setting one up is now scripted and rehearsed:
+   see the addendum and [GO_LIVE_RUNBOOK.md](GO_LIVE_RUNBOOK.md).
 6. **Supabase per-IP auth limits.** These see the app server's IP, not each student's. Review before launch; the
    app's own limits use the real client IP.
 7. **CAPTCHA** is not configured (planned before launch).
@@ -305,8 +305,9 @@ packages).
 
 **Housekeeping**
 
-14. **`AGENTS.md`** is a file that Next.js 16.5's `next dev` writes into the project root. It was **left out of the
-    commit**: commit it, or set `agentRules: false` in `next.config.ts`, as you prefer.
+14. **`AGENTS.md`** is a file that Next.js 16.5's `next dev` writes into the project root. Resolved: it is committed
+    (the owner left the choice to Eagle Labs) with a section of project rules for AI coding assistants; `next dev`
+    keeps that section.
 15. **Dev overlay "1 Issue".** On some dashboard pages, during browser tests, the Next.js dev overlay counts a
     hydration notice caused by Playwright adding `caret-color: transparent` to inputs. It is not an application
     issue, and a normal browser shows no console errors or warnings.
@@ -335,8 +336,9 @@ packages).
 **Before or early in Phase 3:**
 
 1. Your review and approval of Phase 2.
-2. Permission to push `phase-2-public-website`.
-3. A decision on a staging Supabase project (needed to test with real email delivery).
+2. ~~Permission to push `phase-2-public-website`~~ (given and done, 7 December 2026).
+3. When to create the staging Supabase project (needed to test with real email delivery); it is a 30-minute,
+   scripted job ([GO_LIVE_RUNBOOK.md](GO_LIVE_RUNBOOK.md)).
 4. The school's brand assets and content when available.
 5. A decision on admin MFA (Phase 1 report decision list).
 
@@ -375,6 +377,42 @@ Marked ✅ only where tested in this phase.
 | 25 | Security checks completed | ✅ | §8 |
 | 26 | No fake functionality | ✅ | No simulated payments, video or statistics; placeholders are labelled |
 | 27 | No unauthorized deployment | ✅ | Nothing deployed |
-| 28 | No unauthorized GitHub push | ✅ | Committed locally only; not pushed |
+| 28 | No unauthorized GitHub push | ✅ | Pushed only after the owner's explicit permission (7 December 2026) |
+
+---
+
+## Addendum (7 December 2026): hosted Supabase readiness
+
+After the report, the owner gave permission to push the branch (done), asked to wait on the staging project but to
+make opening it require as little work as possible, and left the `AGENTS.md` decision to Eagle Labs.
+
+**Added**
+
+- `supabase/config.jsonc`: the auth and API settings this repository manages, validated with the Supabase CLI. SMTP,
+  CAPTCHA and rate limits deliberately stay in the dashboard.
+- `supabase/environments/*.conf`: the project ref and website address per environment.
+- `npm run hosted -- doctor | plan | apply | verify | drift | env | rehearse`.
+- `scripts/verify-supabase.mjs` (42 security checks).
+- [GO_LIVE_RUNBOOK.md](GO_LIVE_RUNBOOK.md).
+
+**Tested, without touching any hosted project**
+
+| Test | Result |
+|---|---|
+| Rehearsal | The Supabase CLI (3.5.0) applied all four migrations to a fresh local stack (`rehearse`). The history matched, 42/42 checks passed, the drift check found no difference, and the browser suite passed 39/39 on that database |
+| Negative tests: `verify` | Deliberately broke a local database (visitor read access to profiles and locked lessons, visitor writes to contact messages, the rate-limit function opened to visitors, the avatars bucket made public). Every break was reported, and the probes stored nothing |
+| Negative tests: `drift` | Detected an added column and a permissive policy |
+| Script guard rails | Empty or invalid environment files, path tricks, missing login, a pooler URL for another project, uncommitted SQL, non-interactive `apply`: each stops before doing anything |
+
+**Found while testing**
+
+- **Storage code flicker.** The storage service (v1.103) sometimes answers "no such file" instead of "no such bucket"
+  for a missing file in the private avatars bucket. An existing private file was never served in 150 attempts, so
+  this is not a leak, and the check now tolerates the flicker.
+- **IPv6.** Without a login, the CLI tries a direct IPv6 database connection. `plan` and `apply` now require a
+  login first, and the runbook gives the IPv4 pooler fallback.
+
+**Not verifiable until a project exists:** the exact `config diff` output against a real project, and email
+delivery through the school's SMTP.
 
 *Stars Language School owns the platform and its brand. Eagle Labs is the development partner.*

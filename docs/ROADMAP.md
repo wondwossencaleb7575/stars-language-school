@@ -52,7 +52,7 @@ Built and tested against the **local** Supabase stack; see [PHASE_2_REPORT.md](P
 
 | Work | Status |
 |---|---|
-| Supabase staging project | **Not done**: needs the school's hosted project and permission. The settings are written down in [AUTHENTICATION.md](AUTHENTICATION.md); types are generated from the local stack instead |
+| Supabase staging project | **Ready to create** (waiting on the decision): `npm run hosted -- plan/apply/verify staging` applies the schema and auth settings and checks the result ([GO_LIVE_RUNBOOK.md](GO_LIVE_RUNBOOK.md)); rehearsed locally with the Supabase CLI |
 | Authentication | ✅ Register, verify email, sign in, sign out (this device / everywhere), forgot and reset password, change password, `proxy.ts` session refresh and guards, account-unavailable page |
 | UI primitives and layouts | ✅ |
 | Public website | ✅ Home, about, catalog with search and category filter, course detail with curriculum and free preview lessons, instructors, membership plans, FAQ, contact, privacy and terms (drafts marked "to be confirmed" until the school approves the text) |

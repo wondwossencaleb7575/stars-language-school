@@ -3,6 +3,7 @@
 # Stars Language School — local Supabase stack (DEVELOPMENT AND TESTING ONLY)
 #
 #   bash scripts/local-stack.sh up      start the stack, apply migrations
+#                                       (SKIP_MIGRATIONS=1: start only; used by scripts/hosted.sh rehearse)
 #   bash scripts/local-stack.sh demo    load clearly-labelled DEMO data (local only)
 #   bash scripts/local-stack.sh types   regenerate src/types/database.ts
 #   bash scripts/local-stack.sh env     print the app's local environment values
@@ -110,7 +111,12 @@ case "$cmd" in
       if [[ "$(psql_db -t -A -c "select to_regclass('storage.buckets') is not null and to_regclass('auth.identities') is not null")" == "t" ]]; then break; fi
       sleep 1
     done
-    apply_migrations
+    if [[ "${SKIP_MIGRATIONS:-}" == "1" ]]; then
+      # Used by `bash scripts/hosted.sh rehearse`, which applies them with the Supabase CLI instead.
+      echo "==> Skipping migrations (SKIP_MIGRATIONS=1)"
+    else
+      apply_migrations
+    fi
     wait_for "Data API" "http://localhost:54321/rest/v1/"
     if [[ ! -f "$ROOT/.env.local" ]]; then
       print_env > "$ROOT/.env.local"
