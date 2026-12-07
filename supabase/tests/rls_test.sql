@@ -198,7 +198,8 @@ select tests.ok(tests.rows('select 1 from public.courses') = 3, 'visitor sees th
 select tests.ok(tests.rows('select 1 from public.lessons') = 4, 'visitor sees published lesson outlines of published courses only');
 select tests.ok(tests.rows('select 1 from public.lesson_contents') = 1, 'visitor reads only the free-preview lesson content');
 select tests.ok(tests.rows('select 1 from public.subscription_plans') = 1, 'visitor sees public plans only');
-select tests.ok(tests.rows('select 1 from public.platform_settings') = 6, 'visitor reads only public settings');
+select tests.ok(tests.rows('select 1 from public.platform_settings') = 19, 'visitor reads only public settings (branding, site content)');
+select tests.ok(tests.rows($$select 1 from public.platform_settings where key like 'payments.%'$$) = 0, 'visitor cannot see payment channel flags');
 select tests.fails('select 1 from public.profiles', 'visitor cannot read profiles');
 select tests.fails('select 1 from public.payments', 'visitor cannot read payments');
 select tests.fails('select 1 from public.subscriptions', 'visitor cannot read subscriptions');
@@ -356,6 +357,155 @@ rollback;
 update public.profiles set account_status = 'active' where id = '00000000-0000-4000-8000-0000000000c5';
 select tests.ok(exists (select 1 from public.admin_audit_logs where action = 'profiles.update' and entity_id = '00000000-0000-4000-8000-0000000000c5'),
                 'account status changes are audited');
+
+
+-- =============================================================================
+-- PHASE 2: terms acceptance, FAQ, contact messages, course search, enrollment,
+-- course access, profile pictures and rate limits
+-- =============================================================================
+-- course text lists (objectives, requirements, plan benefits) reject blank or oversized items
+select tests.fails($$update public.courses set requirements = array['   '] where id = '30000000-0000-4000-8000-0000000000c3'$$,
+                   'a blank course requirement is rejected');
+select tests.fails($$update public.courses set learning_objectives = array[repeat('x', 301)] where id = '30000000-0000-4000-8000-0000000000c3'$$,
+                   'an over-long learning objective is rejected');
+select tests.ok((select requirements = '{}' from public.courses where id = '30000000-0000-4000-8000-0000000000c3'),
+                'courses have no requirements unless the school adds them');
+
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000d1', 'terms@example.test',    '{"full_name":"Terms Student","terms_version":"2026-12-draft"}'),
+  ('00000000-0000-4000-8000-0000000000d2', 'badterms@example.test', '{"terms_version":"<script>alert(1)</script>"}');
+select tests.ok((select terms_version = '2026-12-draft' and terms_accepted_at is not null from public.profiles where id = '00000000-0000-4000-8000-0000000000d1'),
+                'terms acceptance at sign-up is recorded with its version');
+select tests.ok((select terms_version is null and terms_accepted_at is null from public.profiles where id = '00000000-0000-4000-8000-0000000000d2'),
+                'a malformed terms version in sign-up metadata is ignored');
+
+-- fixtures written by the server / owner
+insert into public.contact_messages (name, email, message) values ('Test Sender', 'sender@example.test', 'A test message from the contact form.');
+insert into storage.objects (bucket_id, name, owner) values ('avatars', '00000000-0000-4000-8000-0000000000c2/avatar.png', '00000000-0000-4000-8000-0000000000c2');
+
+-- VISITOR -------------------------------------------------------------------
+begin;
+set local role anon;
+select tests.ok(tests.rows('select 1 from public.faq_items') = 7, 'visitor reads the published FAQ');
+select tests.fails($$insert into public.faq_items (question, answer) values ('Spam?', 'spam')$$, 'visitor cannot write FAQ items');
+select tests.fails('select 1 from public.contact_messages', 'visitor cannot read contact messages');
+select tests.fails($$insert into public.contact_messages (name, email, message) values ('x', 'x@example.test', 'hello there friend')$$,
+                   'visitor cannot write contact messages through the Data API (server only, rate limited)');
+select tests.ok(tests.rows('select 1 from public.search_published_courses(null, null)') = 3, 'course search lists published courses only');
+select tests.ok(tests.rows($$select 1 from public.search_published_courses('course one', null)$$) = 1, 'every search word must match');
+select tests.ok(tests.rows($$select 1 from public.search_published_courses('%', null)$$) = 0, 'search treats % literally (no wildcard injection)');
+select tests.ok(tests.rows($$select 1 from public.search_published_courses('three', null)$$) = 0, 'search never returns a draft course');
+select tests.ok(tests.rows($$select 1 from public.search_published_courses('test instructor', null)$$) = 1, 'search matches instructor names');
+select tests.ok(tests.rows($$select 1 from public.search_published_courses(null, 'test-category')$$) = 3, 'category filter returns that category''s published courses');
+select tests.ok(tests.rows($$select 1 from public.search_published_courses(null, 'no-such-category')$$) = 0, 'an unknown category returns nothing');
+select tests.fails($$select public.enroll_in_course('30000000-0000-4000-8000-0000000000c4')$$, 'visitor cannot enroll');
+select tests.fails($$select * from public.my_course_access(array['30000000-0000-4000-8000-0000000000c1'::uuid])$$, 'visitor cannot query course access');
+select tests.fails($$select public.consume_rate_limit('login:abcdefghijklmnopqrstuv', 5, 60)$$, 'visitor cannot touch rate-limit counters');
+select tests.ok(tests.rows($$select 1 from storage.objects where bucket_id = 'avatars'$$) = 0, 'visitor cannot see profile pictures');
+rollback;
+
+-- REGISTERED STUDENT (s1) ---------------------------------------------------
+begin;
+set local role authenticated;
+select from set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000c1","role":"authenticated"}', true);
+select tests.ok((public.enroll_in_course('30000000-0000-4000-8000-0000000000c4') ->> 'source') = 'free', 'a registered student can enroll in a free course');
+select tests.ok(tests.rows($$select 1 from public.course_enrollments where course_id = '30000000-0000-4000-8000-0000000000c4'$$) = 1, 'the new free enrollment belongs to the student');
+select tests.ok((public.enroll_in_course('30000000-0000-4000-8000-0000000000c4') ->> 'created')::boolean = false, 'enrolling twice is idempotent');
+select tests.fails($$select public.enroll_in_course('30000000-0000-4000-8000-0000000000c1')$$, 'a student without a membership cannot enroll in a paid course');
+select tests.fails($$select public.enroll_in_course('30000000-0000-4000-8000-0000000000c3')$$, 'nobody can enroll in a draft course');
+select tests.ok((select bool_and(has_access) from public.my_course_access(array['30000000-0000-4000-8000-0000000000c4'::uuid])), 'the free enrollment grants access');
+select tests.ok(not (select bool_or(has_access) from public.my_course_access(array['30000000-0000-4000-8000-0000000000c1'::uuid, '30000000-0000-4000-8000-0000000000c2'::uuid])), 'no access to paid courses');
+select tests.fails($$update public.profiles set terms_version = 'v9', terms_accepted_at = now() where id = '00000000-0000-4000-8000-0000000000c1'$$,
+                   'student cannot rewrite their terms acceptance');
+select tests.fails($$update public.profiles set avatar_path = '00000000-0000-4000-8000-0000000000c2/avatar.png' where id = '00000000-0000-4000-8000-0000000000c1'$$,
+                   'a profile picture path must be inside the student''s own folder');
+update public.profiles set avatar_path = '00000000-0000-4000-8000-0000000000c1/avatar.png' where id = '00000000-0000-4000-8000-0000000000c1';
+insert into storage.objects (bucket_id, name, owner) values ('avatars', '00000000-0000-4000-8000-0000000000c1/avatar.png', '00000000-0000-4000-8000-0000000000c1');
+select tests.ok(tests.rows($$select 1 from storage.objects where bucket_id = 'avatars'$$) = 1, 'student sees only their own profile picture');
+select tests.fails($$insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-4000-8000-0000000000c2/other.png')$$,
+                   'student cannot upload into another student''s folder');
+select tests.denied($$delete from storage.objects where name = '00000000-0000-4000-8000-0000000000c2/avatar.png'$$, 'student cannot delete another student''s picture');
+select tests.fails($$insert into storage.objects (bucket_id, name) values ('course-media', 'covers/x.png')$$, 'student cannot upload course media');
+select tests.ok(tests.rows('select 1 from public.contact_messages') = 0, 'student cannot read contact messages');
+select tests.denied($$update public.faq_items set answer = 'changed'$$, 'student cannot edit the FAQ');
+rollback;
+
+-- ACTIVE MEMBER NOT YET ENROLLED (s3) ---------------------------------------
+begin;
+set local role authenticated;
+select from set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000c3","role":"authenticated"}', true);
+select tests.ok((public.enroll_in_course('30000000-0000-4000-8000-0000000000c1') ->> 'source') = 'subscription', 'an active member enrolls in a course included in their plan');
+select tests.ok((select has_access from public.my_course_access(array['30000000-0000-4000-8000-0000000000c1'::uuid])), 'the member now has access to it');
+select tests.fails($$select public.enroll_in_course('30000000-0000-4000-8000-0000000000c2')$$, 'a member cannot enroll in a course outside their plan');
+rollback;
+
+-- a member still sees a plan they hold after it is unlisted; others do not
+begin;
+update public.subscription_plans set is_public = false where id = '50000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select from set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000c3","role":"authenticated"}', true);
+select tests.ok(tests.rows($$select 1 from public.subscription_plans where id = '50000000-0000-4000-8000-000000000001'$$) = 1, 'a member still sees the (now unlisted) plan they hold');
+select tests.ok(tests.rows($$select 1 from public.plan_courses where plan_id = '50000000-0000-4000-8000-000000000001'$$) = 1, 'and the courses it includes');
+select tests.ok(tests.rows($$select 1 from public.subscription_plans where id = '50000000-0000-4000-8000-000000000002'$$) = 0, 'but not other unlisted plans');
+select from set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000c1","role":"authenticated"}', true);
+select tests.ok(tests.rows($$select 1 from public.subscription_plans where id = '50000000-0000-4000-8000-000000000001'$$) = 0, 'a non-member does not see an unlisted plan');
+rollback;
+
+-- EXPIRED MEMBER (s4), then the same student with a new membership ----------
+begin;
+set local role authenticated;
+select from set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000c4","role":"authenticated"}', true);
+select tests.fails($$select public.enroll_in_course('30000000-0000-4000-8000-0000000000c1')$$, 'an expired member cannot (re-)enroll in a plan course');
+rollback;
+begin;
+insert into public.subscription_plans (id, code, name, price_minor, duration_days) values
+  ('50000000-0000-4000-8000-000000000003', 'second-plan', 'Second Plan', 100000, 30);
+insert into public.plan_courses (plan_id, course_id) values ('50000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-0000000000c1');
+insert into public.subscriptions (user_id, plan_id, status, source, current_period_start, current_period_end) values
+  ('00000000-0000-4000-8000-0000000000c4', '50000000-0000-4000-8000-000000000003', 'active', 'admin_grant', now() - interval '1 day', now() + interval '29 days');
+set local role authenticated;
+select from set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000c4","role":"authenticated"}', true);
+select tests.ok((select (r ->> 'created')::boolean = false and r ->> 'source' = 'subscription' from (select public.enroll_in_course('30000000-0000-4000-8000-0000000000c1') as r) x),
+                'a returning member''s old enrollment is re-based on the new membership');
+select tests.ok((select has_access from public.my_course_access(array['30000000-0000-4000-8000-0000000000c1'::uuid])), 'and grants access again');
+rollback;
+
+-- SUSPENDED and REVOKED ------------------------------------------------------
+begin;
+update public.profiles set account_status = 'suspended' where id = '00000000-0000-4000-8000-0000000000c6';
+set local role authenticated;
+select from set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000c6","role":"authenticated"}', true);
+select tests.fails($$select public.enroll_in_course('30000000-0000-4000-8000-0000000000c4')$$, 'a suspended account cannot enroll');
+select tests.fails($$insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-4000-8000-0000000000c6/a.png')$$, 'a suspended account cannot upload');
+rollback;
+begin;
+update public.course_enrollments set status = 'revoked' where user_id = '00000000-0000-4000-8000-0000000000c6' and course_id = '30000000-0000-4000-8000-0000000000c4';
+set local role authenticated;
+select from set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000c6","role":"authenticated"}', true);
+select tests.fails($$select public.enroll_in_course('30000000-0000-4000-8000-0000000000c4')$$, 'a revoked enrollment cannot be re-opened by the student');
+rollback;
+
+-- ADMINISTRATOR ---------------------------------------------------------------
+begin;
+set local role authenticated;
+select from set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+select tests.ok(tests.rows('select 1 from public.contact_messages') = 1, 'admin reads contact messages');
+insert into public.faq_items (question, answer, is_published) values ('Draft question?', 'Draft answer.', false);
+select tests.ok(tests.rows('select 1 from public.faq_items') = 8, 'admin sees unpublished FAQ items too');
+select tests.ok(exists (select 1 from public.admin_audit_logs where action = 'faq_items.insert' and actor_id = '00000000-0000-4000-8000-0000000000a1'), 'FAQ changes are audited');
+insert into storage.objects (bucket_id, name) values ('course-media', 'covers/course-one.png');
+select tests.ok(tests.rows($$select 1 from storage.objects where bucket_id = 'avatars'$$) = 1, 'admin can read profile pictures');
+rollback;
+
+-- SERVER (secret key): rate limits -------------------------------------------
+begin;
+set local role service_role;
+select tests.ok(public.consume_rate_limit('test:abcdefghijklmnopqrstuv', 2, 60), 'rate limit: first request allowed');
+select tests.ok(public.consume_rate_limit('test:abcdefghijklmnopqrstuv', 2, 60), 'rate limit: second request allowed');
+select tests.ok(not public.consume_rate_limit('test:abcdefghijklmnopqrstuv', 2, 60), 'rate limit: third request in the window refused');
+select tests.ok(public.consume_rate_limit('test:zyxwvutsrqponmlkjihgf', 2, 60), 'rate limits are counted per bucket');
+select tests.fails($$select public.consume_rate_limit('login:203.0.113.9', 2, 60)$$, 'raw IPs or emails are rejected as rate-limit keys (hash them)');
+rollback;
 
 \echo
 \echo 'All database authorization tests passed.'

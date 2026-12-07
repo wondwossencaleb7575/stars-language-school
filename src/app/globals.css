@@ -3,60 +3,92 @@
 /*
  * Stars Language School — design tokens (docs/DESIGN_SYSTEM.md)
  *
- * The values below are NEUTRAL PLACEHOLDERS, not Stars Language School's brand.
- * When the school supplies its identity, change only this block (or set the
- * platform_settings key "branding.colors", which Phase 2 maps onto these same
- * variables). Components never use raw colours: only these semantic tokens.
+ * The colour values below are NEUTRAL PLACEHOLDERS, not Stars Language School's
+ * brand. When the school supplies its identity, change only the "brand" block
+ * (or set the platform_settings key "branding.colors"). Components never use raw
+ * colours: only these semantic tokens.
+ *
+ * Fonts: Inter (interface) and Fraunces (headings), both SIL OFL, self-hosted
+ * from src/app/fonts through next/font/local (no third-party font requests).
+ * They are a neutral default and are replaced if the school supplies brand fonts.
  */
 :root {
   /* brand (placeholders) */
-  --brand-primary: oklch(0.42 0.07 255);
-  --brand-primary-hover: oklch(0.36 0.07 255);
+  --brand-primary: oklch(0.4 0.1 264);
+  --brand-primary-hover: oklch(0.34 0.1 264);
+  --brand-primary-soft: oklch(0.955 0.02 264);
+  --brand-primary-strong: oklch(0.27 0.08 264);
   --brand-on-primary: oklch(0.99 0 0);
-  --brand-accent: oklch(0.72 0.12 75);
-  --brand-on-accent: oklch(0.2 0.02 75);
+  --brand-accent: oklch(0.8 0.14 78);
+  --brand-accent-soft: oklch(0.96 0.04 85);
+  --brand-on-accent: oklch(0.25 0.05 60);
 
   /* neutrals */
-  --surface: oklch(0.99 0.003 255);
+  --surface: oklch(0.985 0.004 264);
   --surface-raised: oklch(1 0 0);
-  --surface-sunken: oklch(0.965 0.005 255);
-  --ink: oklch(0.22 0.02 255);
-  --ink-muted: oklch(0.45 0.02 255);
-  --line: oklch(0.89 0.008 255);
+  --surface-sunken: oklch(0.962 0.007 264);
+  --ink: oklch(0.21 0.025 264);
+  --ink-muted: oklch(0.46 0.02 264);
+  --ink-subtle: oklch(0.56 0.015 264);
+  --line: oklch(0.9 0.008 264);
+  --line-strong: oklch(0.82 0.012 264);
 
   /* feedback (fixed meaning, independent of brand) */
-  --success: oklch(0.52 0.12 150);
-  --warning: oklch(0.62 0.13 70);
-  --danger: oklch(0.53 0.18 27);
-  --info: oklch(0.52 0.1 240);
+  --success: oklch(0.5 0.12 152);
+  --success-soft: oklch(0.96 0.035 152);
+  --warning: oklch(0.52 0.12 65);
+  --warning-soft: oklch(0.97 0.045 85);
+  --danger: oklch(0.52 0.19 27);
+  --danger-soft: oklch(0.965 0.025 27);
+  --info: oklch(0.5 0.11 245);
+  --info-soft: oklch(0.96 0.025 245);
 
-  --focus-ring: var(--brand-primary);
+  --focus-ring: oklch(0.55 0.15 264);
 
-  /* typography: system stacks until brand fonts are supplied (no external font requests) */
-  --font-body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    'Noto Sans', 'Noto Sans Ethiopic', 'Nyala', sans-serif;
-  --font-heading: var(--font-body);
+  /* elevation */
+  --shadow-sm: 0 1px 2px oklch(0.2 0.03 264 / 0.06);
+  --shadow-md: 0 1px 2px oklch(0.2 0.03 264 / 0.05), 0 8px 24px -8px oklch(0.2 0.03 264 / 0.12);
+  --shadow-lg: 0 2px 4px oklch(0.2 0.03 264 / 0.05), 0 24px 48px -16px oklch(0.2 0.03 264 / 0.2);
+
+  /* typography */
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, 'Noto Sans', 'Noto Sans Ethiopic', 'Nyala', sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, Cambria, 'Times New Roman', 'Noto Serif Ethiopic', 'Nyala',
+    serif;
   --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @theme inline {
   --color-brand: var(--brand-primary);
   --color-brand-hover: var(--brand-primary-hover);
+  --color-brand-soft: var(--brand-primary-soft);
+  --color-brand-strong: var(--brand-primary-strong);
   --color-on-brand: var(--brand-on-primary);
   --color-accent: var(--brand-accent);
+  --color-accent-soft: var(--brand-accent-soft);
   --color-on-accent: var(--brand-on-accent);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-focus-ring: var(--focus-ring);
+  --shadow-card: var(--shadow-md);
+  --shadow-soft: var(--shadow-sm);
+  --shadow-float: var(--shadow-lg);
   --font-sans: var(--font-body);
-  --font-heading: var(--font-heading);
+  --font-heading: var(--font-display);
   --font-mono: var(--font-code);
 }
 
@@ -64,6 +96,7 @@
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
   }
   body {
     background: var(--surface);
@@ -72,9 +105,33 @@
     line-height: 1.6;
     text-rendering: optimizeLegibility;
   }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
   :focus-visible {
     outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--brand-primary-soft);
+    color: var(--brand-primary-strong);
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -86,4 +143,99 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+@layer components {
+  /* Page width wrapper: 360 px phones upwards. */
+  .page-container {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .page-container {
+      padding-inline: 2rem;
+    }
+  }
+
+  /* Plain-text long-form content (course descriptions, lesson notes, legal pages). */
+  .reading {
+    max-width: 68ch;
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--ink);
+  }
+  .reading > * + * {
+    margin-top: 1.1em;
+  }
+  .reading h2 {
+    font-size: 1.45rem;
+    margin-top: 2em;
+  }
+  .reading h3 {
+    font-size: 1.15rem;
+    margin-top: 1.6em;
+  }
+  .reading ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .reading li + li {
+    margin-top: 0.4em;
+  }
+  .reading a {
+    color: var(--brand-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Decorative backgrounds (pure CSS: no image requests). */
+  .bg-hero {
+    background:
+      radial-gradient(56rem 28rem at 90% -10%, oklch(0.86 0.07 264 / 0.55), transparent 70%),
+      radial-gradient(36rem 22rem at -5% 15%, oklch(0.93 0.07 85 / 0.6), transparent 70%),
+      var(--surface);
+  }
+  .bg-dots {
+    background-image: radial-gradient(oklch(0.4 0.1 264 / 0.13) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .bg-brand-gradient {
+    background:
+      radial-gradient(40rem 20rem at 100% 0%, oklch(0.5 0.13 264 / 0.9), transparent 70%),
+      radial-gradient(30rem 20rem at 0% 100%, oklch(0.42 0.1 295 / 0.7), transparent 70%),
+      var(--brand-primary-strong);
+  }
+
+  /* Loading skeleton shimmer */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface-sunken) 0%, oklch(0.978 0.004 264) 50%, var(--surface-sunken) 100%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility animate-fade-up {
+  animation: fade-up 0.5s ease-out both;
 }

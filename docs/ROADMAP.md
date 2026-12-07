@@ -38,7 +38,7 @@ name.
 
 ---
 
-## Phase 1: Foundation & Architecture ✅ (this delivery)
+## Phase 1: Foundation & Architecture ✅
 
 Existing project audit, system architecture, database schema with RLS (migrated and tested locally), auth and
 authorization design, payment and video architecture, project structure and scaffold, security baseline, design
@@ -46,20 +46,22 @@ tokens, environment template, roadmap. See [PHASE_1_REPORT.md](PHASE_1_REPORT.md
 
 **Exit criteria:** client approval of the architecture and the decisions in the Phase 1 report §15.
 
-## Phase 2: Public Website & Student Experience
+## Phase 2: Public Website & Student Experience ✅ locally (awaiting review)
 
-| Work | Notes |
+Built and tested against the **local** Supabase stack; see [PHASE_2_REPORT.md](PHASE_2_REPORT.md).
+
+| Work | Status |
 |---|---|
-| Supabase staging project | Apply migrations, generate types (`src/types/database.ts`), configure Auth (email confirmation, password length, SMTP, redirect URLs) |
-| Authentication | Register, verify email, sign in, sign out, forgot and reset password, `proxy.ts` session refresh and guards, account-suspended page |
-| UI primitives and layouts | `src/components/ui`, public header and footer, dashboard shell |
-| Public website | Home, about Stars Language School (client-supplied copy only), course catalog and course detail with syllabus and preview lessons, membership plans page, contact, privacy and terms (client-approved text) |
-| Student dashboard | Membership status card, my courses, available-with-plan courses, `enroll_in_course()` function, lesson page (text content, video placeholder until P5), notifications, profile |
-| Checkout entry points | "Choose plan" buttons that lead to a holding state until P4 (no fake payment) |
-| Tests | Unit tests, extended RLS tests for new functions, first Playwright flows (register → verify → dashboard) |
+| Supabase staging project | **Not done**: needs the school's hosted project and permission. The settings are written down in [AUTHENTICATION.md](AUTHENTICATION.md); types are generated from the local stack instead |
+| Authentication | ✅ Register, verify email, sign in, sign out (this device / everywhere), forgot and reset password, change password, `proxy.ts` session refresh and guards, account-unavailable page |
+| UI primitives and layouts | ✅ |
+| Public website | ✅ Home, about, catalog with search and category filter, course detail with curriculum and free preview lessons, instructors, membership plans, FAQ, contact, privacy and terms (drafts marked "to be confirmed" until the school approves the text) |
+| Student dashboard | ✅ Overview, my courses, available-with-plan courses, `enroll_in_course()`, lesson page (text content, video placeholder until P5), membership, profile, help. Notifications moved to P5 (with email notifications) |
+| Checkout entry points | ✅ Plan detail pages say clearly that online payment opens in P4; nothing is simulated |
+| Tests | ✅ Unit (65), database (143 checks), Playwright (39: flows, accessibility, responsive) |
 
-**Exit criteria:** a student can register, verify, sign in, browse, enroll in free courses and see their dashboard
-on staging.
+**Exit criteria:** a student can register, verify, sign in, browse, enroll in free courses and see their dashboard.
+Met **locally**; on staging once the project exists.
 
 ## Phase 3: Admin Dashboard & Content Management
 

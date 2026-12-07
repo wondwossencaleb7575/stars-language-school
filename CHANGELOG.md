@@ -2,6 +2,37 @@
 
 All notable changes to Stars Language School's Digital Learning Platform (developed by Eagle Labs).
 
+## [0.2.0] Phase 2: Public Website & Student Experience (2026-12-07, branch `phase-2-public-website`, local only, not pushed)
+
+### Added
+- Public website: home, about, courses (search, category filter, pagination, empty states), course detail
+  (objectives, requirements, curriculum, instructors, access panel), free preview lessons, instructors, membership
+  plans and plan detail (prices from the database, "online payment later" notice), FAQ, contact form, privacy and
+  terms (marked as drafts to be confirmed).
+- Authentication with Supabase Auth: registration (terms acceptance recorded), email confirmation landing
+  (`/auth/confirm`), sign in with safe return path, resend confirmation, forgot and reset password, sign out and
+  sign out everywhere, account-unavailable page. HttpOnly cookie sessions; neutral answers (no account enumeration).
+- Student dashboard: overview, my courses and courses available with the student's membership, enrollment through
+  `enroll_in_course()`, course and lesson pages (text content, locked states, video placeholder), membership status
+  and history, profile (details, private profile picture, password change), help.
+- Migration `20261207000100_phase2_public_site_and_students.sql` (additive): course objectives, requirements,
+  duration and featured flag; plan benefits; terms acceptance on profiles; `faq_items` (7 platform help answers for
+  the school to review); `contact_messages`; application rate limits; course search, `my_course_access`,
+  `enroll_in_course`; avatar and course-media storage buckets with policies; null content settings.
+- Local Supabase stack (`scripts/local-stack.sh`, `supabase/local/`), labelled demo data, auth email templates,
+  generated `src/types/database.ts`, npm scripts `stack:*` and `test:e2e`.
+- Tests: unit tests 41 → 65; database checks 85 → 143; Playwright suite (39 tests: auth, learning, profile, public
+  pages, axe accessibility, responsive at 375/768/1440 px).
+- Docs: `docs/AUTHENTICATION.md`, `docs/PHASE_2_REPORT.md`; Phase 2 sections in the database, security, design system,
+  project structure and roadmap documents.
+- Dev dependencies: `@playwright/test` 1.63.0, `@axe-core/playwright` 4.14.1.
+
+### Changed
+- `next.config.ts`: image sources limited to the project's public Storage bucket; Server Action body limit 3 MB (for
+  2 MB profile pictures).
+- The temporary foundation page `src/app/page.tsx` is replaced by the public home page.
+- Nothing has been applied to any hosted Supabase project, deployed or pushed.
+
 ## [0.1.0] Phase 1: Foundation & Architecture (2026-12-05, branch `phase-1-foundation`, pushed with permission)
 
 ### Added

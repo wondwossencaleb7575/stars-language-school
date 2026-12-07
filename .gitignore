@@ -22,3 +22,7 @@ supabase/.temp/
 .DS_Store
 *.log
 .vercel
+
+# Playwright
+test-results/
+playwright-report/

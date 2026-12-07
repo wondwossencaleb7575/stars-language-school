@@ -1,0 +1,133 @@
+# =============================================================================
+# Stars Language School — LOCAL Supabase stack for development and testing.
+#
+# DEVELOPMENT ONLY. Never expose these ports publicly and never reuse the
+# generated secrets anywhere else. Start it with `npm run stack:up`
+# (scripts/local-stack.sh), which generates throw-away secrets into
+# supabase/local/.env (git-ignored) and applies the project's migrations.
+#
+# Mirrors a hosted Supabase project closely enough for end-to-end tests:
+#   db        Supabase's own PostgreSQL image (roles, auth and storage schemas)
+#   auth      Supabase Auth (GoTrue): sign-up, email confirmation, recovery
+#   rest      PostgREST: the Data API, Row Level Security applies
+#   storage   Supabase Storage API (file backend): profile pictures
+#   mail      Mailpit: catches every email Auth sends (web UI on port 54324)
+#   gateway   Tiny router standing in for Supabase's API gateway (port 54321)
+#
+# On a developer machine with the Supabase CLI, `supabase start` is equivalent.
+# =============================================================================
+name: stars-local
+
+services:
+  db:
+    image: supabase/postgres:17.12.0.006
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=fatal"]
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/local-stack.sh}
+      JWT_SECRET: ${JWT_SECRET:?run scripts/local-stack.sh}
+      JWT_EXP: 3600
+    volumes:
+      - ./roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+    ports:
+      - "127.0.0.1:54322:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  auth:
+    image: supabase/gotrue:v2.199.0
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://localhost:54321/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_SITE_URL: ${SITE_URL:-http://localhost:3000}
+      GOTRUE_URI_ALLOW_LIST: ${SITE_URL:-http://localhost:3000}/**
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"          # email verification ON, as in staging/production
+      GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED: "true"
+      GOTRUE_PASSWORD_MIN_LENGTH: 10              # same minimum as passwordSchema
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: "true"
+      GOTRUE_SMTP_HOST: mail
+      GOTRUE_SMTP_PORT: 1025
+      GOTRUE_SMTP_USER: local
+      GOTRUE_SMTP_PASS: local
+      GOTRUE_SMTP_ADMIN_EMAIL: no-reply@stars.local.test
+      GOTRUE_SMTP_SENDER_NAME: Stars Language School (local)
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+      # The same templates the hosted project must use (supabase/templates, docs/AUTHENTICATION.md)
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://gateway:8000/templates/confirmation.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://gateway:8000/templates/recovery.html
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGE: http://gateway:8000/templates/email-change.html
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Confirm your email address
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Reset your password
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGE: Confirm your new email address
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 1000         # generous locally so tests are not throttled
+      GOTRUE_SMTP_MAX_FREQUENCY: 5s              # per-address resend gap; hosted Supabase default is 60s
+      GOTRUE_LOG_LEVEL: warn
+
+  rest:
+    image: postgrest/postgrest:v14.1
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: 3600
+
+  storage:
+    image: supabase/storage-api:v1.104.3
+    depends_on:
+      db: { condition: service_healthy }
+      rest: { condition: service_started }
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      POSTGREST_URL: http://rest:3000
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: stub
+      GLOBAL_S3_BUCKET: stub
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+
+  mail:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:54324:8025"
+
+  gateway:
+    image: node:22-alpine
+    command: ["node", "/gateway/gateway.mjs"]
+    depends_on: [auth, rest, storage]
+    volumes:
+      - ./gateway.mjs:/gateway/gateway.mjs:ro
+      - ../templates:/gateway/templates:ro
+    ports:
+      - "127.0.0.1:54321:8000"

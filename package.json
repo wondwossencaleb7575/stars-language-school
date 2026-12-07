@@ -14,7 +14,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "bash scripts/test-db.sh",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "test:e2e": "playwright test --trace off",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "stack:up": "bash scripts/local-stack.sh up",
+    "stack:demo": "bash scripts/local-stack.sh demo",
+    "stack:types": "bash scripts/local-stack.sh types",
+    "stack:down": "bash scripts/local-stack.sh down"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -26,6 +31,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",

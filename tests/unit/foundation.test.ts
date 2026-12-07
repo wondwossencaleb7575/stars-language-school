@@ -6,6 +6,7 @@ import { fromMinorUnits, sameAmount, toMinorUnits } from '@/lib/utils/money';
 import { emailSchema, passwordSchema, safeRedirectPath, txRefSchema } from '@/lib/validation/common';
 import {
   ACCOUNT_STATUSES,
+  CONTACT_MESSAGE_STATUSES,
   ENROLLMENT_SOURCES,
   ENROLLMENT_STATUSES,
   PAYMENT_PROVIDERS,
@@ -119,6 +120,7 @@ describe('TypeScript vocabulary matches the database CHECK constraints', () => {
     ['payments', 'provider', PAYMENT_PROVIDERS],
     ['payments', 'status', PAYMENT_STATUSES],
     ['videos', 'status', VIDEO_STATUSES],
+    ['contact_messages', 'status', CONTACT_MESSAGE_STATUSES],
   ])('%s.%s', (table, column, values) => {
     expect(checkValues(table, column)).toEqual([...values]);
   });

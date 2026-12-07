@@ -5,7 +5,8 @@
 > **Brand status.** Stars Language School has not yet supplied its logo, colours, typography or imagery. Nothing
 > here invents them. The foundation uses **neutral placeholder tokens** that can be swapped in one place when the
 > real identity arrives. The tokens and base styles are **[Implemented]** in `src/app/globals.css` and
-> `src/config/brand.ts`. Components and dashboards are **[Planned P2/P3]**.
+> `src/config/brand.ts`. The public website, auth pages and student dashboard components are **[Implemented]** in
+> Phase 2 (§10); instructor and admin dashboards are **[Planned P3]**.
 
 ---
 
@@ -44,13 +45,16 @@ than decoration. Student-facing screens show **Stars Language School** only. An 
 | `--success`, `--warning`, `--danger`, `--info` | Feedback. **Fixed meaning**, not tied to brand. | Green, amber, red, blue |
 | `--focus-ring` | Keyboard focus outline | = primary |
 
-Values use OKLCH so steps stay perceptually even when the brand hue changes. Dark mode is designed as a second
-`:root` token set (Phase 2 decision). Components need no changes because they only use tokens.
+Values use OKLCH so steps stay perceptually even when the brand hue changes. Phase 2 added `-soft` / `-strong`
+steps, `--ink-subtle`, `--line-strong` and three shadow levels (`shadow-soft`, `shadow-card`, `shadow-float`).
+**Dark mode: not in Phase 2** (decision): it can be added later as a second token set, and components need no
+changes because they only use tokens.
 
 ### 3.2 Typography
 
-- Phase 1 uses a **system font stack** (fast, no external requests), with **Ethiopic fallbacks** (Noto Sans Ethiopic,
-  Nyala) so Amharic renders correctly if the school wants it.
+- Phase 2 uses **Inter** (interface) and **Fraunces** (headings), both SIL OFL, Latin subset, **self-hosted** with
+  `next/font/local` (no third-party request), with system and **Ethiopic fallbacks** (Noto Sans/Serif Ethiopic,
+  Nyala) so Amharic renders correctly. They are placeholders until the school supplies its own typography.
 - Scale (rem, 16 px base): 0.75 · 0.875 · 1 · 1.125 · 1.25 · 1.5 · 1.875 · 2.25 · 3. Body 1 rem / line-height 1.6.
   Headings 1.2–1.3 line-height, weight 600.
 - Line length for reading (lesson bodies): 60–75 characters (`max-w-prose`).
@@ -77,9 +81,11 @@ Values use OKLCH so steps stay perceptually even when the brand hue changes. Dar
   text).
 - `lang` set on `<html>` (implemented) and on content in another language, which matters for a language school,
   where lessons mix languages.
-- Automated checks (axe via Playwright) in Phase 6, plus manual keyboard and screen-reader passes.
+- Automated checks **[Implemented in P2]**: axe (WCAG 2.0/2.1 A and AA rule sets) on every public page, the auth
+  pages and the student area, in `tests/e2e/accessibility.spec.ts`. axe covers part of WCAG 2.2; manual keyboard and
+  screen-reader passes remain for Phase 6.
 
-## 5. Component standards (Phase 2+)
+## 5. Component standards (Phase 2+; status in §10)
 
 | Component | Standard |
 |---|---|
@@ -139,3 +145,27 @@ No payments, no settings, no other courses.
 
 Design: dense but readable tables, consistent filters, destructive actions behind confirmation dialogs, every
 action leaves an audit trail.
+
+## 10. Phase 2 status (as built)
+
+| Component | Status |
+|---|---|
+| Button / ButtonLink / SubmitButton | **[Implemented]** variants, sizes, pending state (`useFormStatus`) that disables and announces |
+| Field, PasswordInput (show/hide) | **[Implemented]** label, hint and error slots wired with `aria-describedby` / `aria-invalid` |
+| Card, Badge, Alert, Avatar, EmptyState, Skeleton, Pagination, Breadcrumbs, Section | **[Implemented]** |
+| PendingContent | **[Implemented]** clearly-marked placeholder where the school's content is missing (only while `site.show_content_placeholders` is on) |
+| Flash notices | **[Implemented]** `role="status"`, dismissible, removed from the URL after display |
+| Table | Dashboard membership history only (scrolls horizontally on small screens); the full table component is P3 |
+| Dialog | **[Planned P3]** (no destructive student action needs one yet) |
+
+Layout: public header with mobile menu (Escape closes, focus returns), skip link, footer; dashboard with a sidebar
+from `lg` and a scrollable tab bar below it. Responsive grids always start from `grid-cols-1` so long text (emails,
+titles) can shrink instead of widening the page. Tested at 375, 768 and 1440 px with no sideways scrolling
+(`tests/e2e/responsive.spec.ts`).
+
+Student dashboard as built (§7 plan): overview (welcome, membership card, continue learning, quick links), My
+Courses (enrolled + "available to you" with Enroll), course and lesson pages (text lessons, previous/next, video
+placeholder), Membership (current plan, dates, history), Profile (name, phone, picture, email display, password,
+sign out everywhere) and Help. **Not yet**: resume position and progress bars (Phase 5, with video), payments
+history and receipts (Phase 4), notifications (Phase 5).
+

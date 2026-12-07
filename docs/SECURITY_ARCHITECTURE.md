@@ -20,16 +20,16 @@ hashes; Supabase stores them.
 
 | Requirement | Design | Phase |
 |---|---|---|
-| Registration | Email, password and full name. `full_name` travels in sign-up metadata and is the **only** metadata the database reads (roles are never taken from it, tested). A trigger creates `profiles` and grants the `student` role. | DB **[Implemented]**, UI P2 |
-| Email verification | Supabase "Confirm email" **on**. Unverified users can't sign in, so they get no session and no student features. | Config P2 |
-| Login | `signInWithPassword` in a Server Action, then a generic error ("email or password is incorrect") with no account enumeration | P2 |
-| Password recovery | `resetPasswordForEmail` with a PKCE link to `/auth/confirm`, then a set-new-password form. Links are single-use and expire (Supabase default 1 hour). | P2 |
-| Password policy | At least 10 characters, at most 128, no composition rules (`passwordSchema`, **[Implemented]**). The same minimum is set in Supabase Auth. Supabase's leaked-password protection is enabled if the plan includes it. | P2 |
-| Secure sessions | HTTP-only, `Secure`, `SameSite=Lax` cookies. Access token lifetime 1 hour (Supabase default), refresh-token rotation with reuse detection. `proxy.ts` refreshes the session on navigation. Sign-out revokes the refresh token. | P2 |
-| Protected routes | `proxy.ts` redirects visitors away from `/dashboard`, `/instructor` and `/admin` (a convenience). **Every** page, action and route handler re-checks on the server with `supabase.auth.getUser()` (validated with the Auth server, never just the decoded cookie) and `assertCan()`. | P2 |
+| Registration | Email, password and full name. `full_name` travels in sign-up metadata and is the **only** metadata the database reads (roles are never taken from it, tested). A trigger creates `profiles` and grants the `student` role. | **[Implemented]** (P2) |
+| Email verification | Supabase "Confirm email" **on**. Unverified users can't sign in, so they get no session and no student features. Links land on `/auth/confirm` (token hash, works on any device). | **[Implemented]** locally; hosted setting in [AUTHENTICATION.md](AUTHENTICATION.md) |
+| Login | `signInWithPassword` in a Server Action, then a generic error ("email or password is incorrect") with no account enumeration | **[Implemented]** |
+| Password recovery | `resetPasswordForEmail` with a PKCE link to `/auth/confirm`, then a set-new-password form. Links are single-use and expire (Supabase default 1 hour). | **[Implemented]** |
+| Password policy | At least 10 characters, at most 128, no composition rules (`passwordSchema`, **[Implemented]**). The same minimum is set in Supabase Auth. Supabase's leaked-password protection is enabled if the plan includes it. | **[Implemented]** (hosted setting pending) |
+| Secure sessions | HTTP-only, `Secure`, `SameSite=Lax` cookies. Access token lifetime 1 hour (Supabase default), refresh-token rotation with reuse detection. `proxy.ts` refreshes the session on navigation (`getClaims`). Sign-out revokes the refresh token; changing or resetting the password signs out other sessions; "sign out everywhere" is on the profile page. | **[Implemented]** |
+| Protected routes | `proxy.ts` redirects visitors away from `/dashboard`, `/instructor` and `/admin` (a convenience). **Every** page, action and route handler re-checks on the server with `supabase.auth.getUser()` (validated with the Auth server, never just the decoded cookie) and `assertCan()`. | **[Implemented]** for the student area (`requireStudent`) |
 | Server-side authorization | `src/lib/auth/permissions.ts` (role-level matrix, **[Implemented]**, 11 unit tests) plus RLS (resource-level, **[Implemented]**, 85 database checks) | P1 |
 | Admin MFA | Recommended: TOTP MFA required for administrators. Admin policies can additionally require `auth.jwt() ->> 'aal' = 'aal2'`. | Decision, P3 |
-| Brute force | Supabase Auth's built-in rate limits on sign-in, sign-up, OTP and recovery endpoints, plus CAPTCHA (Cloudflare Turnstile or hCaptcha, both supported by Supabase Auth) on sign-up, sign-in and recovery once abuse appears or before launch | P2/P6 |
+| Brute force | Supabase Auth's built-in rate limits on sign-in, sign-up, OTP and recovery endpoints, plus CAPTCHA (Cloudflare Turnstile or hCaptcha, both supported by Supabase Auth) on sign-up, sign-in and recovery once abuse appears or before launch | App limits **[Implemented]** (§B.6); CAPTCHA P6 |
 | Account suspension | See §A.6 | DB **[Implemented]**, flow P3 |
 
 ## A.2 Roles
@@ -221,14 +221,20 @@ publishable key, but RLS limits it to exactly what the matrix allows.
 
 | Surface | Mechanism |
 |---|---|
-| Auth endpoints | Supabase Auth built-in limits (configured per project) plus CAPTCHA |
+| Auth endpoints | Supabase Auth built-in limits (configured per project) plus app limits **[Implemented]**, CAPTCHA before launch |
+| Contact form, profile picture, password change, enrollment | App limits **[Implemented]** |
 | Checkout start | One open checkout per user and plan (reuse within 30 minutes), plus a per-user limit |
 | Video token / progress endpoints | Per-user limit (token TTL means few requests are needed) |
 | Webhooks | Signature first (cheap rejection), plus de-duplication |
 | Whole site | Vercel Firewall rules (rate limiting and bot protection) where the plan allows |
 
-Implementation choice for app-level limits (decided in P2): a small PostgreSQL counter table accessed by the server.
-That means no new vendor, which suits the expected volume. A Redis service is only an option if traffic needs it.
+Implementation (decision T8, **[Implemented]** in P2): fixed-window counters in PostgreSQL
+(`private.rate_limits`, `public.consume_rate_limit`, callable only with the secret key), used by
+`src/server/security/rate-limit.ts`. Subjects (IP, email, user id) are SHA-256 hashed before they reach the database.
+The limits fail **open** on an infrastructure error (logged), because Supabase Auth's own limits still apply and an
+outage must not lock every student out. The values per action are in [AUTHENTICATION.md §3](AUTHENTICATION.md).
+The client IP comes from `x-real-ip` / `x-forwarded-for`, which Vercel sets; behind any other proxy, that proxy must
+overwrite these headers or the per-IP limits can be bypassed. A Redis service is only an option if traffic needs it.
 
 ## B.7 Audit logging
 
@@ -242,7 +248,7 @@ otherwise.
 ## B.8 Error handling
 
 - Users see plain, non-technical messages with no stack traces, SQL or provider responses. Next.js `error.tsx`
-  boundaries per area (P2).
+  boundaries per area **[Implemented]**; Server Actions map database error codes to fixed sentences.
 - Server logs carry a request ID and error class, never secrets or full card or wallet data.
 - Error monitoring (for example Sentry or Vercel's built-in observability) is chosen in P6 and configured to scrub
   personal data.
@@ -282,3 +288,19 @@ The platform stores personal data (names, emails, phones, payment history, learn
 collect the minimum, publish a privacy notice before launch, use no third-party trackers by default, and support
 data export and anonymisation. **Legal review is recommended** against Ethiopia's personal data protection law and
 the payment providers' terms before launch.
+
+## B.12 Phase 2 controls **[Implemented, tested]**
+
+| Area | Control |
+|---|---|
+| Sessions | HttpOnly cookies only; the browser never calls Supabase Auth directly (every form is a Server Action) |
+| Account enumeration | Registration, recovery and resend give the same answer whether or not the address exists |
+| Redirects | `?next=` accepts only same-site paths (`safeRedirectPath`); tested against `https://…`, `//…`, `/\…` and `javascript:` (unit), and in the browser (e2e) |
+| Locked content | Lesson text is read with the student's own session, so RLS (`private.can_view_lesson_content`) decides; visitors get previews only. Lesson pages never send video ids or provider UIDs to the browser (checked with a sentinel video) |
+| Enrollment | Only through `enroll_in_course`, which re-checks eligibility in the database |
+| Profile pictures | Private bucket, own folder only, 2 MB, type checked from the file's first bytes (not its name or declared type), random file names, signed URLs, old file deleted on replace |
+| Contact form | Server-side validation, honeypot field, per-IP limit; inserted with the secret key, readable only by admins |
+| Password change | Current password required; checked with a separate cookie-less client; other sessions signed out |
+| Terms acceptance | Recorded at registration with the text version; not editable by the student |
+| Secrets | Service key only in `server-only` modules; secret scan of every tracked and new file before commit |
+

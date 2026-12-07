@@ -30,6 +30,8 @@ export interface BrandConfig {
   };
   /** Default interface language (BCP 47). Supported languages are a pending client decision. */
   defaultLocale: string;
+  /** Dates (membership start and end) are shown in this time zone (IANA name). */
+  timeZone: string;
   developerCredit: {
     name: string;
     /** Pending client decision; off by default so student-facing UI shows only Stars Language School. */
@@ -47,6 +49,7 @@ export const brand: BrandConfig = {
     phone: null,
   },
   defaultLocale: 'en',
+  timeZone: 'Africa/Addis_Ababa',
   developerCredit: {
     name: 'Eagle Labs',
     showInFooter: false,

@@ -400,19 +400,82 @@ Every foreign key used in joins or cascades is indexed. Policies wrap `auth.uid(
   code, and drop old objects only in a later release after verification. Destructive steps need explicit approval.
 - **Tested before shipping**: `npm run test:db` builds a throw-away PostgreSQL, applies every migration and runs the
   authorization suite. CI runs it on every change (Phase 6).
-- **Generated types**: after each migration, `supabase gen types typescript` updates `src/types/database.ts`
-  (Phase 2, once the project exists).
+- **Generated types**: after each migration, `npm run stack:types` regenerates `src/types/database.ts` from the local
+  stack (same output as `supabase gen types typescript`). Done in Phase 2; see §10.
 - **Supabase specifics**: keep the Data API's exposed schemas to `public` (and `graphql_public`). The `private`
   schema must stay unexposed. Grants are explicit, so the schema behaves the same on projects created before and
   after Supabase changed its default grants.
-- **Phase 1 status**: nothing has been applied to any Supabase project. No destructive migration exists.
+- **Status after Phase 2**: nothing has been applied to any hosted Supabase project. The four migrations have been
+  applied only to the local stack (and rebuilt from an empty database to prove they apply in order). No destructive
+  migration exists.
 
 ## 9. Database functions planned for later phases
 
 | Function | Phase | Contract |
 |---|---|---|
-| `enroll_in_course(course_id)` | 2 | SECURITY DEFINER. Re-checks eligibility (free course, or an active subscription whose plan includes the course) and inserts the enrollment with the correct source. The only way a student creates an enrollment. |
+| `enroll_in_course(course_id)` | 2 **[Implemented]** | See §11.4. |
 | `fulfill_payment(payment_id, provider_reference, verified jsonb)` | 4 | Called with the secret key after verification. Locks the payment, is a no-op if already fulfilled, creates or extends the subscription and period (or the purchase enrollment), sets `fulfilled_at` and writes `payment_events`, all in one transaction. |
 | `record_lesson_progress(lesson_id, position, duration)` | 5 | Re-checks `can_view_lesson_content`, clamps values, upserts watch history and progress. |
 | `expire_memberships()` | 4 | Cron: sets `status = 'expired'` where the period has ended and queues notifications. Access is already blocked by timestamps without it. |
 | Anonymise account | 3 | Described in §7.4 |
+
+## 10. Local development stack (Phase 2)
+
+`npm run stack:up` (`scripts/local-stack.sh`, `supabase/local/docker-compose.yml`) runs the Supabase services the
+app uses, from the official images, on the developer's machine only: PostgreSQL, Auth (GoTrue), the Data API
+(PostgREST), Storage, an HTTP gateway on `localhost:54321` and a local email inbox (`localhost:54324`). It
+generates its own JWT secret, keys and database password into `supabase/local/.env` (git-ignored), applies
+`supabase/migrations/` in order and writes `.env.local` for the app. `npm run stack:demo` adds clearly-labelled
+demo records (`supabase/local/demo-data.sql`, every record labelled "Demo"); they never belong in a hosted project.
+`npm run stack:down` deletes the local containers and data.
+
+## 11. Phase 2 additions (`20261207000100_phase2_public_site_and_students.sql`)
+
+Additive only: new columns with safe defaults, new tables and functions, and one function body replaced
+(`handle_new_user` keeps its behaviour and also records terms acceptance). Nothing is dropped or renamed.
+
+### 11.1 New columns
+
+| Table | Column | Notes |
+|---|---|---|
+| `courses` | `learning_objectives text[]`, `requirements text[]` | Up to 20 items of 1 to 300 characters each (`private.text_items_valid`); empty by default, so nothing shows until the school adds them |
+| `courses` | `estimated_duration_minutes`, `is_featured` | Configured duration (null = not shown); homepage featured flag (partial index) |
+| `subscription_plans` | `benefits text[]` | Benefit lines on the membership page, supplied by the school |
+| `profiles` | `terms_version`, `terms_accepted_at` | Set at registration from sign-up metadata; both or neither; not in the student's column-level update grant |
+| `profiles` | constraint `profiles_avatar_in_own_folder` | `avatar_path` must sit in the student's own folder (`<user id>/…`) |
+
+### 11.2 New tables
+
+| Table | Purpose | Access |
+|---|---|---|
+| `faq_items` | Public help answers | Anyone reads published items; admins manage; changes audited. Seeded with 7 answers about **how the platform works** (no prices, policies or claims about the school) for the school to review. |
+| `contact_messages` | Contact form submissions | Written only by the server with the secret key after validation, honeypot and rate limit; admins read and triage (`new`, `read`, `archived`). Students and visitors cannot read any message, including their own. |
+| `private.rate_limits` | Fixed-window counters | Not exposed over HTTP. Keys are `<action>:<sha-256>`; raw IPs or emails are rejected. |
+
+### 11.3 Content settings
+
+New `platform_settings` keys for the homepage and About page text, contact address, opening hours and social
+links. **All start null**: the website hides the section, or shows a clearly-marked placeholder while
+`site.show_content_placeholders` is true (turn it off before launch). No school information is invented.
+
+### 11.4 Functions
+
+| Function | Security | Contract |
+|---|---|---|
+| `search_published_courses(query, category_slug)` | INVOKER (caller's RLS applies) | Published courses only; every word must appear in the title, summary, level, category name or an instructor's name; uses `strpos`, so `%` and `_` are literal |
+| `my_course_access(course_ids[])` | authenticated only | Whether the **caller** has access to each course; answers for nobody else |
+| `enroll_in_course(course_id)` | DEFINER, authenticated only | The only way a student creates or renews an enrollment. Re-checks eligibility on the server: free published course → source `free`; active membership whose plan includes the course → source `subscription`. Errors: `sign_in_required`, `account_inactive`, `course_not_found`, `not_eligible`, `enrollment_blocked` (suspended or revoked enrollments are not re-opened by the student). Safe under double submission. |
+| `consume_rate_limit(bucket, limit, window)` | DEFINER, secret key only | Counts one attempt; returns false over the limit; cleans up old windows |
+
+### 11.5 Policies and storage
+
+- Members can read the plans (and plan course lists) they hold even after a plan stops being listed, so the
+  dashboard can still name it.
+- Bucket `avatars` (**private**, 2 MB, JPEG/PNG/WebP): each student reads, uploads, replaces and deletes only
+  `avatars/<own user id>/…`; administrators can read all. Shown through short-lived signed URLs. The server also
+  checks the file's real type from its first bytes.
+- Bucket `course-media` (public, 5 MB, JPEG/PNG/WebP): course covers and instructor photos; only administrators
+  write.
+
+All of the above is covered by `supabase/tests/rls_test.sql` (`npm run test:db`).
+

@@ -1,8 +1,8 @@
 /**
  * Domain vocabulary shared by the application. Each union mirrors a CHECK
  * constraint in supabase/migrations; tests/unit/foundation.test.ts fails if the
- * two drift apart. Generated row types (`supabase gen types typescript`) will be
- * added in src/types/database.ts once the Supabase project exists.
+ * two drift apart. Generated row types live in src/types/database.ts
+ * (`bash scripts/local-stack.sh types`, from the local database).
  */
 
 export const STORED_ROLES = ['student', 'instructor', 'admin'] as const;
@@ -41,3 +41,6 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export const VIDEO_STATUSES = ['pending_upload', 'processing', 'ready', 'error', 'deleted'] as const;
 export type VideoStatus = (typeof VIDEO_STATUSES)[number];
+
+export const CONTACT_MESSAGE_STATUSES = ['new', 'read', 'archived'] as const;
+export type ContactMessageStatus = (typeof CONTACT_MESSAGE_STATUSES)[number];
